@@ -1412,8 +1412,8 @@ async def api_create_task(req: TaskRequest):
     try:
         task_id = await task_manager.spawn(req.prompt, req.working_dir)
         return {"task_id": task_id, "status": "spawned"}
-    except RuntimeError as e:
-        return JSONResponse(status_code=429, content={"error": str(e)})
+    except RuntimeError:
+        return JSONResponse(status_code=429, content={"error": f"Max concurrent tasks ({task_manager._max_concurrent}) reached. Wait for a task to complete or cancel one."})
 
 
 @app.delete("/api/tasks/{task_id}")
@@ -2428,8 +2428,8 @@ async def api_test_anthropic(body: KeyTest):
         client = anthropic.AsyncAnthropic(api_key=key)
         await client.messages.create(model="claude-haiku-4-5-20251001", max_tokens=10, messages=[{"role": "user", "content": "Hi"}])
         return {"valid": True}
-    except Exception as e:
-        return {"valid": False, "error": str(e)[:200]}
+    except Exception:
+        return {"valid": False, "error": "Failed to connect to Anthropic API"}
 
 @app.post("/api/settings/test-fish")
 async def api_test_fish(body: KeyTest):
@@ -2449,8 +2449,8 @@ async def api_test_fish(body: KeyTest):
                 return {"valid": False, "error": "Invalid API key"}
             else:
                 return {"valid": False, "error": f"HTTP {resp.status_code}"}
-    except Exception as e:
-        return {"valid": False, "error": str(e)[:200]}
+    except Exception:
+        return {"valid": False, "error": "Failed to connect to Fish Audio API"}
 
 @app.get("/api/settings/status")
 async def api_settings_status():
